@@ -99,24 +99,27 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
         UUID id = player.getUniqueId();
         if (!flying.add(id)) return;
 
-        Vector horizontal = target.toVector().subtract(player.getLocation().toVector());
-        horizontal.setY(0);
-        if (horizontal.lengthSquared() < 0.001) {
-            horizontal = player.getLocation().getDirection().setY(0);
+        // Launch mostly upward, with a small initial push toward the destination.
+        Vector direction = target.toVector().subtract(player.getLocation().toVector());
+        direction.setY(0);
+        if (direction.lengthSquared() < 0.001) {
+            direction = player.getLocation().getDirection().setY(0);
         }
-        if (horizontal.lengthSquared() < 0.001) horizontal = new Vector(0, 0, 1);
-        horizontal.normalize().multiply(getConfig().getDouble("power", 1.65));
-        horizontal.setY(getConfig().getDouble("launch-y", 0.85));
-        player.setVelocity(horizontal);
-        player.sendMessage("§d§lLAUNCH! §7Destination locked.");
+        if (direction.lengthSquared() < 0.001) direction = new Vector(0, 0, 1);
+        direction.normalize().multiply(getConfig().getDouble("power", 0.65));
+        direction.setY(getConfig().getDouble("launch-y", 1.25));
+        player.setVelocity(direction);
+        player.sendMessage("§d§lLAUNCH! §7You can still steer and move normally.");
         showParticles(player.getLocation());
 
         new BukkitRunnable() {
             private int ticks = 0;
+            private boolean guidanceFinished = false;
 
             @Override
             public void run() {
-                if (!player.isOnline() || !flying.contains(id) || ticks++ >= getConfig().getInt("max-flight-ticks", 240)) {
+                if (!player.isOnline() || !flying.contains(id)
+                        || ticks++ >= getConfig().getInt("max-flight-ticks", 300)) {
                     flying.remove(id);
                     cancel();
                     return;
@@ -129,25 +132,34 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
                 }
 
                 Location current = player.getLocation();
-                if (current.distanceSquared(target) <= Math.pow(getConfig().getDouble("arrival-distance", 1.6), 2)) {
-                    Location arrival = target.clone();
-                    player.teleport(arrival);
-                    player.setVelocity(new Vector(0, 0, 0));
-                    flying.remove(id);
-                    showParticles(arrival);
-                    cancel();
-                    return;
+                double dx = target.getX() - current.getX();
+                double dz = target.getZ() - current.getZ();
+                double horizontalDistanceSquared = dx * dx + dz * dz;
+                double arrivalRadius = getConfig().getDouble("arrival-distance", 3.5);
+
+                // Once they reach the destination area, stop guiding them and let gravity
+                // bring them down naturally. No teleport and no forced velocity reset.
+                if (!guidanceFinished && horizontalDistanceSquared <= arrivalRadius * arrivalRadius) {
+                    guidanceFinished = true;
                 }
 
-                Vector desired = target.toVector().subtract(current.toVector());
-                if (desired.lengthSquared() > 0.001) {
-                    desired.normalize().multiply(getConfig().getDouble("max-steering-speed", 1.8));
-                    Vector velocity = player.getVelocity();
-                    double strength = getConfig().getDouble("steering-strength", 0.22);
-                    velocity.multiply(1.0 - strength).add(desired.multiply(strength));
-                    player.setVelocity(velocity);
+                // Add only a small horizontal nudge. Never replace their velocity, so
+                // keyboard/controller movement remains responsive in the air.
+                if (!guidanceFinished && horizontalDistanceSquared > 0.01) {
+                    double distance = Math.sqrt(horizontalDistanceSquared);
+                    double steering = getConfig().getDouble("steering-strength", 0.035);
+                    Vector nudge = new Vector(dx / distance, 0, dz / distance).multiply(steering);
+                    player.setVelocity(player.getVelocity().add(nudge));
                 }
+
                 if (ticks % 3 == 0) showParticles(current);
+
+                // Keep the tracking state until the player has landed near the destination.
+                if (guidanceFinished && player.isOnGround()) {
+                    flying.remove(id);
+                    showParticles(current);
+                    cancel();
+                }
             }
         }.runTaskTimer(this, 1L, 1L);
     }
