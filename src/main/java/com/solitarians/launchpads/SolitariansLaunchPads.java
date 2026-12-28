@@ -50,20 +50,6 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
                 location.getBlockY() + ";" + location.getBlockZ();
     }
 
-    private Location destination() {
-        String worldName = getConfig().getString("destination.world", "");
-        if (worldName == null || worldName.isBlank()) return null;
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) return null;
-        return new Location(
-                world,
-                getConfig().getDouble("destination.x"),
-                getConfig().getDouble("destination.y"),
-                getConfig().getDouble("destination.z"),
-                (float) getConfig().getDouble("destination.yaw"),
-                (float) getConfig().getDouble("destination.pitch")
-        );
-    }
 
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
@@ -83,85 +69,17 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
 
         if (!pads.contains(key(toPad.getLocation()))) return;
 
-        Location target = destination();
-        if (target == null) {
-            player.sendMessage("§d[LaunchPads] §cDestination is not set. Ask an admin to use /launchpad destination.");
-            return;
-        }
-        if (!target.getWorld().equals(player.getWorld())) {
-            player.sendMessage("§d[LaunchPads] §cThe destination must be in the same world as the launch pad.");
-            return;
-        }
-        launch(player, target);
+        launch(player);
     }
 
-    private void launch(Player player, Location target) {
-        UUID id = player.getUniqueId();
-        if (!flying.add(id)) return;
-
-        // Launch mostly upward, with a small initial push toward the destination.
-        Vector direction = target.toVector().subtract(player.getLocation().toVector());
-        direction.setY(0);
-        if (direction.lengthSquared() < 0.001) {
-            direction = player.getLocation().getDirection().setY(0);
-        }
-        if (direction.lengthSquared() < 0.001) direction = new Vector(0, 0, 1);
-        direction.normalize().multiply(getConfig().getDouble("power", 0.65));
-        direction.setY(getConfig().getDouble("launch-y", 1.25));
-        player.setVelocity(direction);
-        player.sendMessage("§d§lLAUNCH! §7You can still steer and move normally.");
+    private void launch(Player player) {
+        // Give a strong upward impulse only. No destination steering or teleporting:
+        // players retain full control of their movement while airborne.
+        Vector velocity = player.getVelocity();
+        velocity.setY(getConfig().getDouble("launch-y", 1.35));
+        player.setVelocity(velocity);
+        player.sendMessage("§d§lLAUNCH! §7You are free to move wherever you want!");
         showParticles(player.getLocation());
-
-        new BukkitRunnable() {
-            private int ticks = 0;
-            private boolean guidanceFinished = false;
-
-            @Override
-            public void run() {
-                if (!player.isOnline() || !flying.contains(id)
-                        || ticks++ >= getConfig().getInt("max-flight-ticks", 300)) {
-                    flying.remove(id);
-                    cancel();
-                    return;
-                }
-
-                if (!player.getWorld().equals(target.getWorld())) {
-                    flying.remove(id);
-                    cancel();
-                    return;
-                }
-
-                Location current = player.getLocation();
-                double dx = target.getX() - current.getX();
-                double dz = target.getZ() - current.getZ();
-                double horizontalDistanceSquared = dx * dx + dz * dz;
-                double arrivalRadius = getConfig().getDouble("arrival-distance", 3.5);
-
-                // Once they reach the destination area, stop guiding them and let gravity
-                // bring them down naturally. No teleport and no forced velocity reset.
-                if (!guidanceFinished && horizontalDistanceSquared <= arrivalRadius * arrivalRadius) {
-                    guidanceFinished = true;
-                }
-
-                // Add only a small horizontal nudge. Never replace their velocity, so
-                // keyboard/controller movement remains responsive in the air.
-                if (!guidanceFinished && horizontalDistanceSquared > 0.01) {
-                    double distance = Math.sqrt(horizontalDistanceSquared);
-                    double steering = getConfig().getDouble("steering-strength", 0.035);
-                    Vector nudge = new Vector(dx / distance, 0, dz / distance).multiply(steering);
-                    player.setVelocity(player.getVelocity().add(nudge));
-                }
-
-                if (ticks % 3 == 0) showParticles(current);
-
-                // Keep the tracking state until the player has landed near the destination.
-                if (guidanceFinished && player.isOnGround()) {
-                    flying.remove(id);
-                    showParticles(current);
-                    cancel();
-                }
-            }
-        }.runTaskTimer(this, 1L, 1L);
     }
 
     private void showParticles(Location location) {
@@ -197,7 +115,6 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
         }
         if (args.length == 0) {
             sender.sendMessage("§d/launchpad set §7- Register the block below you.");
-            sender.sendMessage("§d/launchpad destination §7- Set your current location as the destination.");
             sender.sendMessage("§d/launchpad power <number> §7- Change launch strength.");
             sender.sendMessage("§d/launchpad remove §7- Remove the pad below you.");
             sender.sendMessage("§d/launchpad reload §7- Reload configuration.");
@@ -217,21 +134,6 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
                 saveConfig();
                 player.sendMessage("§d[LaunchPads] §aLaunch pad registered at " +
                         block.getBlockX() + ", " + block.getBlockY() + ", " + block.getBlockZ() + ".");
-            }
-            case "destination" -> {
-                if (!(sender instanceof Player player)) {
-                    sender.sendMessage("Players only.");
-                    return true;
-                }
-                Location loc = player.getLocation();
-                getConfig().set("destination.world", loc.getWorld().getName());
-                getConfig().set("destination.x", loc.getX());
-                getConfig().set("destination.y", loc.getY());
-                getConfig().set("destination.z", loc.getZ());
-                getConfig().set("destination.yaw", loc.getYaw());
-                getConfig().set("destination.pitch", loc.getPitch());
-                saveConfig();
-                player.sendMessage("§d[LaunchPads] §aDestination saved at your current location.");
             }
             case "power" -> {
                 if (args.length < 2) {
