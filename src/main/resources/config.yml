@@ -1,11 +1,13 @@
 # SOLITARIANS LaunchPads
-# Power controls the initial horizontal launch strength.
-power: 1.65
-launch-y: 0.85
-steering-strength: 0.22
-max-steering-speed: 1.8
-arrival-distance: 1.6
-max-flight-ticks: 240
+# Initial horizontal push toward the destination.
+power: 0.65
+# Strong upward launch velocity.
+launch-y: 1.25
+# Small horizontal guidance nudge per tick; low value keeps air movement responsive.
+steering-strength: 0.035
+# Horizontal distance from destination where guidance stops and natural landing begins.
+arrival-distance: 3.5
+max-flight-ticks: 300
 
 particles:
   enabled: true
