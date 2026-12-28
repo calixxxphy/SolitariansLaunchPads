@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -13,16 +12,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 public final class SolitariansLaunchPads extends JavaPlugin implements Listener {
     private final Set<String> pads = new HashSet<>();
-    private final Set<UUID> flying = new HashSet<>();
 
     @Override
     public void onEnable() {
@@ -34,7 +30,6 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
 
     @Override
     public void onDisable() {
-        flying.clear();
         getLogger().info("SolitariansLaunchPads disabled.");
     }
 
@@ -143,9 +138,9 @@ public final class SolitariansLaunchPads extends JavaPlugin implements Listener 
                 try {
                     double power = Double.parseDouble(args[1]);
                     if (power <= 0 || power > 5) throw new NumberFormatException();
-                    getConfig().set("power", power);
+                    getConfig().set("launch-y", power);
                     saveConfig();
-                    sender.sendMessage("§d[LaunchPads] §aLaunch power set to " + power + ".");
+                    sender.sendMessage("§d[LaunchPads] §aVertical launch strength set to " + power + ".");
                 } catch (NumberFormatException ex) {
                     sender.sendMessage("§cEnter a number greater than 0 and no more than 5.");
                 }
