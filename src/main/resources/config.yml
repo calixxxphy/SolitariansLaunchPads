@@ -1,13 +1,6 @@
 # SOLITARIANS LaunchPads
-# Initial horizontal push toward the destination.
-power: 0.65
-# Strong upward launch velocity.
-launch-y: 1.25
-# Small horizontal guidance nudge per tick; low value keeps air movement responsive.
-steering-strength: 0.035
-# Horizontal distance from destination where guidance stops and natural landing begins.
-arrival-distance: 3.5
-max-flight-ticks: 300
+# Upward launch velocity. Adjust with /launchpad power <number>.
+launch-y: 1.35
 
 particles:
   enabled: true
@@ -15,14 +8,6 @@ particles:
   spread: 0.45
   violet: "150,70,255"
   pink: "255,90,205"
-
-destination:
-  world: ""
-  x: 0.0
-  y: 100.0
-  z: 0.0
-  yaw: 0.0
-  pitch: 0.0
 
 # Managed by /launchpad set and /launchpad remove.
 pads: []
