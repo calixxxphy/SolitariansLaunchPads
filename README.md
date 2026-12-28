@@ -1,6 +1,6 @@
 # SolitariansLaunchPads
 
-Custom destination launch pads for the SOLITARIANS Minecraft server.
+Free-movement vertical launch pads for the SOLITARIANS Minecraft server.
 
 ## Requirements
 - Paper or a compatible Bukkit server
@@ -12,17 +12,15 @@ Run `mvn package`. The plugin JAR will be created in `target/solitarians-launchp
 ## Install
 1. Copy the JAR into the server's `plugins` folder.
 2. Restart the server.
-3. Stand on the block that should act as the launch pad and run `/launchpad set`.
-4. Stand at the destination and run `/launchpad destination`.
+3. Stand on the block that should act as a launch pad and run `/launchpad set`.
 
 ## Commands
 - `/launchpad` — Show help.
 - `/launchpad set` — Register the block directly below you.
-- `/launchpad destination` — Save your current location as the destination.
-- `/launchpad power <number>` — Set launch strength (greater than 0, maximum 5).
+- `/launchpad power <number>` — Set upward launch strength (greater than 0, maximum 5).
 - `/launchpad remove` — Remove the registered pad below you.
 - `/launchpad reload` — Reload the config.
 
 All management commands require `solitarianslaunchpads.admin` (default: operators).
 
-There is no cooldown. The plugin uses violet and pink dust particles and does not play a launch sound.
+There is no cooldown, no fixed destination, no automatic steering, and no teleporting. Players can freely move in every direction while airborne. The pad gives only an upward velocity boost, with violet and pink dust particles and no launch sound.
