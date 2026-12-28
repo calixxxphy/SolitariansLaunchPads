@@ -3,11 +3,11 @@ version: 1.0.0
 main: com.solitarians.launchpads.SolitariansLaunchPads
 api-version: '1.21'
 author: SOLITARIANS
-description: Custom destination launch pads for SOLITARIANS.
+description: Free-movement vertical launch pads for SOLITARIANS.
 commands:
   launchpad:
     description: Manage SOLITARIANS launch pads.
-    usage: /launchpad <set|destination|power|remove|reload>
+    usage: /launchpad <set|power|remove|reload>
     permission: solitarianslaunchpads.admin
 permissions:
   solitarianslaunchpads.admin:
