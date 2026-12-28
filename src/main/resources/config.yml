@@ -1,0 +1,26 @@
+# SOLITARIANS LaunchPads
+# Power controls the initial horizontal launch strength.
+power: 1.65
+launch-y: 0.85
+steering-strength: 0.22
+max-steering-speed: 1.8
+arrival-distance: 1.6
+max-flight-ticks: 240
+
+particles:
+  enabled: true
+  count: 24
+  spread: 0.45
+  violet: "150,70,255"
+  pink: "255,90,205"
+
+destination:
+  world: ""
+  x: 0.0
+  y: 100.0
+  z: 0.0
+  yaw: 0.0
+  pitch: 0.0
+
+# Managed by /launchpad set and /launchpad remove.
+pads: []
